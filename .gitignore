@@ -1,8 +1,13 @@
-#
-run*
-logdir*
-vis_*
-result*
+# Exclude large logs but keep key results
+logdir/**/eval_eps/
+logdir/**/train_eps/
+logdir/**/*.pt
+logdir/**/*.npz
+logdir/**/*.tfevents*
+
+# Explicitly allow metrics and plots
+!logdir/**/metrics.jsonl
+!logdir/**/*.png
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

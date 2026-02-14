@@ -182,3 +182,14 @@ debug:
   prefill: 1
   batch_size: 10
   batch_length: 20
+
+ablation_no_symlog:
+  encoder: {symlog_inputs: False}
+  decoder: {vector_dist: mse}
+  reward_head: {dist: mse}
+  critic: {dist: mse}
+
+ablation_kl_v1:
+  dyn_scale: 1.0
+  rep_scale: 1.0
+  kl_free: 0.0

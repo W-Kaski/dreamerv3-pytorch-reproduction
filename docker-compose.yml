@@ -1,0 +1,22 @@
+services:
+  dreamer:
+    image: dreamerv3-img
+    build:
+      context: .
+      dockerfile: Dockerfile
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [ gpu ]
+    shm_size: '4gb'
+    volumes:
+      - .:/workspace
+      - /usr/lib/wsl:/usr/lib/wsl
+    environment:
+      - MUJOCO_GL=egl
+      - LD_LIBRARY_PATH=/usr/lib/wsl/lib:$$LD_LIBRARY_PATH
+    entrypoint: [ "sh", "xvfb_run.sh", "python3", "dreamer.py" ]
+    command: [ "--configs", "dmc_vision", "--task", "dmc_walker_walk", "--logdir", "./logdir/dmc_compose" ]

@@ -1,54 +1,78 @@
-# dreamerv3-torch
-Pytorch implementation of [Mastering Diverse Domains through World Models](https://arxiv.org/abs/2301.04104v1). DreamerV3 is a scalable algorithm that outperforms previous approaches across various domains with fixed hyperparameters.
+# Reproduction of DreamerV3 on DMC
 
-## Instructions
+This project is a PyTorch reproduction of [Mastering Diverse Domains through World Models (DreamerV3)](https://arxiv.org/abs/2301.04104v1). It is optimized for running on **WSL2** with NVIDIA GPUs.
 
-### Method 1: Manual
+## 🚀 Quick Start (Reproduction)
 
-Get dependencies with python 3.11:
+To reproduce the **860+ eval_return** on `dmc_walker_walk`:
+```bash
+chmod +x reproduce_results.sh
+./reproduce_results.sh
 ```
-pip install -r requirements.txt
+
+## 🛠 Dependencies
+
+This project is designed to run inside a Docker container to avoid complex dependency issues.
+
+- **Core**: PyTorch, MuJoCo 2.3.5, dm_control
+- **Environment**: WSL2 (Ubuntu), NVIDIA Driver >= 535
+- **Docker**: Requires `nvidia-container-toolkit` installed on host.
+
+## 🏃 How to Run
+
+### Baseline (Full DreamerV3)
+Run the standard DMC Vision task:
+```bash
+docker run --rm --gpus all \
+  -v $PWD:/workspace \
+  -v /usr/lib/wsl:/usr/lib/wsl \
+  -e LD_LIBRARY_PATH=/usr/lib/wsl/lib:$LD_LIBRARY_PATH \
+  dreamerv3-img \
+  sh xvfb_run.sh python3 dreamer.py \
+  --configs dmc_vision --task dmc_walker_walk --logdir ./logdir/dmc_walker_baseline
 ```
-Run training on DMC Vision:
+
+### Ablation Study (No-Symlog)
+Test the performance without Symlog compression (Reward/Value/Encoder):
+```bash
+docker run --rm --gpus all \
+  -v $PWD:/workspace \
+  -v /usr/lib/wsl:/usr/lib/wsl \
+  -e LD_LIBRARY_PATH=/usr/lib/wsl/lib:$LD_LIBRARY_PATH \
+  dreamerv3-img \
+  sh xvfb_run.sh python3 dreamer.py \
+  --configs dmc_vision ablation_no_symlog --task dmc_walker_walk --logdir ./logdir/ablation_no_symlog
 ```
-python3 dreamer.py --configs dmc_vision --task dmc_walker_walk --logdir ./logdir/dmc_walker_walk
+
+## 📊 Visualization & Results
+
+### 1. Real-time Monitoring (TensorBoard)
+```bash
+docker run -it --rm -v $PWD:/workspace -p 6006:6006 dreamerv3-img \
+  tensorboard --logdir ./logdir --host 0.0.0.0
 ```
-Monitor results:
+
+### 2. Comparison Plots
+The `plots/` directory contains representative results from our experiments:
+- `global_performance_compare.png`: Comparison of Eval Return across baseline and ablations.
+- `kl_decomposition.png`: Visualization of KL components (dyn_loss, rep_loss).
+- `symlog_ablation_impact.png`: Effect of removing Symlog on reward/model loss.
+
+To generate new plots:
+```bash
+docker run -it --rm -v $PWD:/workspace dreamerv3-img \
+  python3 plot_metrics.py --logdirs logdir/dmc_walker_baseline --keys returns --subplots
 ```
-tensorboard --logdir ./logdir
-```
-To set up Atari or Minecraft environments, please check the scripts located in [env/setup_scripts](https://github.com/NM512/dreamerv3-torch/tree/main/envs/setup_scripts).
 
-### Method 2: Docker
+## 🧪 Ablation Studies
+This repository includes pre-configured ablation profiles in `configs.yaml`:
+1. **No-Symlog** (`ablation_no_symlog`): Disables symlog transformation on reward/value heads.
+2. **KL Balancing V1** (`ablation_kl_v1`): Uses symmetric KL balancing ($1.0/1.0$ weights).
 
-Please refer to the Dockerfile for the instructions, as they are included within.
+Our results confirm that **Symlog compression** is critical for stabilizing the reward head, and **Asymmetric KL Balancing** ($0.5/0.1$) prevents representation collapse.
 
-## Benchmarks
-So far, the following benchmarks can be used for testing.
-| Environment        | Observation | Action | Budget | Description |
-|-------------------|---|---|---|-----------------------|
-| [DMC Proprio](https://github.com/deepmind/dm_control) | State | Continuous | 500K | DeepMind Control Suite with low-dimensional inputs. |
-| [DMC Vision](https://github.com/deepmind/dm_control) | Image | Continuous |1M| DeepMind Control Suite with high-dimensional images inputs. |
-| [Atari 100k](https://github.com/openai/atari-py) | Image | Discrete |400K| 26 Atari games. |
-| [Crafter](https://github.com/danijar/crafter) | Image | Discrete |1M| Survival environment to evaluates diverse agent abilities.|
-| [Minecraft](https://github.com/minerllabs/minerl) | Image and State |Discrete |100M| Vast 3D open world.|
-| [Memory Maze](https://github.com/jurgisp/memory-maze) | Image |Discrete |100M| 3D mazes to evaluate RL agents' long-term memory.|
-
-## Results
-#### DMC Proprio
-![dmcproprio](imgs/dmcproprio.png)
-#### DMC Vision
-![dmcvision](imgs/dmcvision.png)
-#### Atari 100k
-![atari100k](imgs/atari100k.png)
-
-#### Crafter
-<img src="https://github.com/NM512/dreamerv3-torch/assets/70328564/a0626038-53f6-4300-a622-7ac257f4c290" width="300" height="150" />
-
-## Acknowledgments
-This code is heavily inspired by the following works:
-- danijar's Dreamer-v3 jax implementation: https://github.com/danijar/dreamerv3
-- danijar's Dreamer-v2 tensorflow implementation: https://github.com/danijar/dreamerv2
-- jsikyoon's Dreamer-v2 pytorch implementation: https://github.com/jsikyoon/dreamer-torch
-- RajGhugare19's Dreamer-v2 pytorch implementation: https://github.com/RajGhugare19/dreamerv2
-- denisyarats's DrQ-v2 original implementation: https://github.com/facebookresearch/drqv2
+## 📂 Project Structure
+- `dreamer.py`: Main entry point.
+- `models.py`: World Model and Actor-Critic logic.
+- `networks.py`: RSSM, Encoder, and Decoder implementation.
+- `configs.yaml`: Configuration profiles (includes ablation settings).

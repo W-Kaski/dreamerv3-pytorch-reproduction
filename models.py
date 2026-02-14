@@ -177,6 +177,8 @@ class WorldModel(nn.Module):
             for k, v in obs.items()
         }
         obs["image"] = obs["image"] / 255.0
+        if "reward" in obs:
+            obs["reward"] = obs["reward"].unsqueeze(-1)
         if "discount" in obs:
             obs["discount"] *= self._config.discount
             # (batch_size, batch_length) -> (batch_size, batch_length, 1)
@@ -185,7 +187,8 @@ class WorldModel(nn.Module):
         assert "is_first" in obs
         # 'is_terminal' is necesarry to train cont_head
         assert "is_terminal" in obs
-        obs["cont"] = (1.0 - obs["is_terminal"]).unsqueeze(-1)
+        obs["is_terminal"] = obs["is_terminal"].unsqueeze(-1)
+        obs["cont"] = (1.0 - obs["is_terminal"])
         return obs
 
     def video_pred(self, data):
